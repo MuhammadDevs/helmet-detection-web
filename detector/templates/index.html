@@ -1,0 +1,1918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Safe Cities | AI Helmet Detection</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/1972/1972981.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --primary: #0066b3;
+            --secondary: #f9a01b;
+            --dark: #020407;
+            --light: #1a2c42;
+            --success: #2ecc71;
+            --danger: #e74c3c;
+            --road: #405972;
+        }
+
+        body {
+            background-color: var(--dark);
+            color: #fff;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        /* Animated Traffic Background */
+        .traffic-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            overflow: hidden;
+        }
+
+        .city-background {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: 
+                linear-gradient(to bottom, rgba(24, 35, 51, 0.9) 0%, rgba(23, 37, 58, 0.7) 100%),
+                url('https://mapmetrics.org/wp-content/uploads/2024/09/modern-city-road-with-a-mix-of-traffic-and-clear-sections-showcasing-live-traffic-updates-with-cars-buses-and-motorcycles.webp');
+            background-size: cover;
+            background-position: center;
+            opacity: 0.4;
+        }
+
+        .road-network {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            perspective: 1000px;
+        }
+
+        .road {
+            position: absolute;
+            width: 100%;
+            height: 150px;
+            background-color: var(--road);
+            transform-style: preserve-3d;
+        }
+
+        .road::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: repeating-linear-gradient(
+                90deg,
+                transparent,
+                transparent 20px,
+                #eeb35b 20px,
+                #f0ba69 40px
+            );
+            transform: translateY(-50%);
+        }
+
+        .road-1 {
+            top: 20%;
+            transform: rotateX(60deg) rotateZ(-2deg);
+            animation: roadMove 20s linear infinite;
+        }
+
+        .road-2 {
+            top: 50%;
+            transform: rotateX(60deg) rotateZ(3deg);
+            animation: roadMove 15s linear infinite reverse;
+        }
+
+        .road-3 {
+            top: 75%;
+            transform: rotateX(60deg) rotateZ(-1deg);
+            animation: roadMove 25s linear infinite;
+        }
+
+        .moving-vehicle {
+            position: absolute;
+            width: 80px;
+            height: 40px;
+            border-radius: 8px;
+            z-index: 2;
+            filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.5));
+        }
+
+        .bike {
+            width: 60px;
+            height: 30px;
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+        }
+
+        .car {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+        }
+
+        .truck {
+            width: 100px;
+            height: 45px;
+            background: linear-gradient(45deg, #2ecc71, #27ae60);
+        }
+
+        /* Vehicle animations */
+        .vehicle-1 { top: 18%; animation: driveVehicle 18s linear infinite; }
+        .vehicle-2 { top: 48%; animation: driveVehicle 18s linear infinite 5s; }
+        .vehicle-3 { top: 73%; animation: driveVehicle 18s linear infinite 10s; }
+        .vehicle-4 { top: 20%; animation: driveVehicle 18s linear infinite 15s; }
+        .vehicle-5 { top: 50%; animation: driveVehicle 18s linear infinite 8s; }
+
+        /* Street Lights */
+        .street-light {
+            position: absolute;
+            width: 6px;
+            height: 100px;
+            background: linear-gradient(to bottom, #7f8c8d, #2c3e50);
+            top: 0;
+        }
+
+        .light-bulb {
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            background: radial-gradient(circle, #f9a01b, #e67e22);
+            border-radius: 50%;
+            top: -10px;
+            left: -7px;
+            box-shadow: 0 0 20px #f9a01b;
+            animation: lightPulse 2s infinite alternate;
+        }
+
+        .light-1 { left: 10%; }
+        .light-2 { left: 30%; }
+        .light-3 { left: 50%; }
+        .light-4 { left: 70%; }
+        .light-5 { left: 90%; }
+
+        @keyframes roadMove {
+            0% { background-position: 0 0; }
+            100% { background-position: 40px 0; }
+        }
+
+        @keyframes driveVehicle {
+            0% { left: -100px; transform: translateY(0); }
+            25% { transform: translateY(-5px); }
+            50% { transform: translateY(0); }
+            75% { transform: translateY(5px); }
+            100% { left: 100%; transform: translateY(0); }
+        }
+
+        @keyframes lightPulse {
+            0% { opacity: 0.7; box-shadow: 0 0 15px #f9a01b; }
+            100% { opacity: 1; box-shadow: 0 0 25px #f9a01b; }
+        }
+
+        /* CCTV Camera System */
+        .cctv-system {
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cctv-camera {
+            position: absolute;
+            animation: cameraPan 20s infinite alternate ease-in-out;
+        }
+
+        .camera-body {
+            width: 50px;
+            height: 50px;
+            background: radial-gradient(circle at 30% 30%, #2c3e50, #1a252f);
+            border-radius: 50%;
+            position: relative;
+            box-shadow: 
+                0 0 20px rgba(0, 102, 179, 0.5),
+                inset 0 5px 10px rgba(255, 255, 255, 0.1);
+        }
+
+        .camera-lens {
+            width: 25px;
+            height: 25px;
+            background: radial-gradient(circle, #1a2c42 30%, var(--primary) 100%);
+            border-radius: 50%;
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            box-shadow: 
+                inset 0 0 10px rgba(0, 0, 0, 0.8),
+                0 0 15px rgba(0, 102, 179, 0.7);
+            animation: lensFocus 3s infinite alternate;
+        }
+
+        .camera-stand {
+            width: 10px;
+            height: 80px;
+            background: linear-gradient(to bottom, #34495e, #2c3e50);
+            position: absolute;
+            top: 50px;
+            left: 20px;
+            border-radius: 0 0 5px 5px;
+        }
+
+        .camera-light {
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, var(--secondary), #e67e22);
+            border-radius: 50%;
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            animation: cameraLight 1.5s infinite alternate;
+            box-shadow: 0 0 15px var(--secondary);
+        }
+
+        .camera-beam {
+            position: absolute;
+            width: 300px;
+            height: 2px;
+            background: linear-gradient(90deg, 
+                transparent, 
+                rgba(249, 160, 27, 0.3) 20%, 
+                rgba(249, 160, 27, 0.1) 80%, 
+                transparent);
+            top: 25px;
+            left: 50px;
+            transform-origin: left center;
+            animation: beamScan 4s infinite linear;
+        }
+
+        /* Camera positions */
+        .camera-1 {
+            top: 15%;
+            left: 10%;
+            animation-delay: 0s;
+        }
+
+        .camera-2 {
+            top: 25%;
+            right: 15%;
+            animation-delay: 5s;
+            animation-duration: 25s;
+        }
+
+        .camera-3 {
+            bottom: 20%;
+            left: 20%;
+            animation-delay: 10s;
+            animation-duration: 30s;
+        }
+
+        .camera-4 {
+            bottom: 30%;
+            right: 10%;
+            animation-delay: 15s;
+        }
+
+        @keyframes cameraPan {
+            0% { transform: rotate(-30deg); }
+            100% { transform: rotate(30deg); }
+        }
+
+        @keyframes lensFocus {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(0, 102, 179, 0.5); }
+            100% { transform: scale(1.1); box-shadow: 0 0 20px rgba(0, 102, 179, 0.8); }
+        }
+
+        @keyframes cameraLight {
+            0% { opacity: 0.6; transform: scale(0.9); }
+            100% { opacity: 1; transform: scale(1.1); }
+        }
+
+        @keyframes beamScan {
+            0% { transform: rotate(-45deg); opacity: 0.3; }
+            50% { transform: rotate(45deg); opacity: 0.6; }
+            100% { transform: rotate(-45deg); opacity: 0.3; }
+        }
+
+        /* Header & Navigation */
+        header {
+            background: rgba(26, 44, 66, 0.9);
+            color: white;
+            padding: 1.2rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            border-bottom: 2px solid var(--secondary);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            position: relative;
+        }
+
+        .logo-icon i {
+            font-size: 1.8rem;
+            color: var(--secondary);
+            text-shadow: 0 0 20px rgba(252, 195, 110, 0.8);
+            /* Removed transform animation */
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            background: linear-gradient(to right, #fff, var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .logo span {
+            color: var(--secondary);
+            text-shadow: 0 0 10px rgba(249, 160, 27, 0.5);
+        }
+
+        nav ul {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            padding: 0.5rem 1rem;
+            border-radius: 4px;
+            position: relative;
+        }
+
+        nav a:hover {
+            color: var(--secondary);
+        }
+
+        nav a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            width: 0;
+            height: 2px;
+            background-color: var(--secondary);
+            transition: all 0.3s ease;
+        }
+
+        nav a:hover::after {
+            width: 100%;
+            left: 0;
+        }
+
+        /* Hero Section */
+        .hero {
+            padding: 8rem 2rem 6rem;
+            color: white;
+            text-align: center;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 20% 50%, rgba(0, 102, 179, 0.2) 0%, transparent 50%),
+                        radial-gradient(circle at 80% 20%, rgba(249, 160, 27, 0.2) 0%, transparent 50%);
+            z-index: -1;
+        }
+
+        .hero h2 {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            text-shadow: 0 5px 25px rgba(0, 0, 0, 0.7);
+            animation: fadeInUp 1s ease;
+            background: linear-gradient(to right, #fff, var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .hero p {
+            font-size: 1.5rem;
+            max-width: 800px;
+            margin: 0 auto 3rem;
+            line-height: 1.6;
+            animation: fadeInUp 1s ease 0.2s both;
+            color: #ccc;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .highlight {
+            color: var(--secondary);
+            font-weight: 700;
+            text-shadow: 0 0 15px rgba(201, 142, 53, 0.7);
+        }
+
+        /* Live Camera Grid */
+        .camera-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2rem;
+            max-width: 1200px;
+            margin: 3rem auto;
+            padding: 0 2rem;
+            z-index: 2;
+            position: relative;
+        }
+
+        .camera-card {
+            background: rgba(26, 44, 66, 0.8);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(0, 102, 179, 0.3);
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+
+        .camera-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.7);
+            border-color: var(--secondary);
+        }
+
+        .camera-header {
+            background: linear-gradient(to right, var(--dark), var(--primary));
+            padding: 12px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .camera-header h4 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.1rem;
+        }
+
+        .camera-header .live-badge {
+            background: #e74c3c;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            animation: pulse 1.5s infinite;
+        }
+
+        .camera-feed {
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feed-overlay {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(0, 102, 179, 0.05) 0px,
+                rgba(0, 102, 179, 0.05) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+        }
+
+        .scan-line {
+            position: absolute;
+            width: 100%;
+            height: 2px;
+            background: linear-gradient(to right, transparent, var(--secondary), transparent);
+            animation: scan 3s linear infinite;
+        }
+
+        .detection-dot {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background-color: var(--success);
+            box-shadow: 0 0 15px var(--success);
+            animation: dotPulse 2s infinite;
+        }
+
+        .detection-dot.violation {
+            background-color: var(--danger);
+            box-shadow: 0 0 15px var(--danger);
+        }
+
+        .camera-stats {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--secondary);
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #aaa;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+
+        @keyframes dotPulse {
+            0%, 100% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.3); opacity: 1; }
+        }
+
+        /* Upload Section - COMPLETELY UPDATED */
+        .upload-section {
+            background: rgba(26, 44, 66, 0.9);
+            border-radius: 20px;
+            padding: 3rem;
+            margin: 4rem auto;
+            max-width: 800px;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5);
+            position: relative;
+            z-index: 2;
+            animation: fadeIn 1s ease;
+            border: 1px solid rgba(0, 102, 179, 0.3);
+            backdrop-filter: blur(10px);
+        }
+
+        .section-title {
+            text-align: center;
+            margin-bottom: 2.5rem;
+        }
+
+        .section-title h3 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            background: linear-gradient(to right, #fff, var(--secondary));
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .section-title p {
+            color: #aaa;
+            font-size: 1.1rem;
+        }
+
+        /* Upload Form Styling */
+        .upload-form {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            padding: 2.5rem;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+            border: 2px dashed rgba(0, 102, 179, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .upload-form:hover {
+            border-color: var(--secondary);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .form-group {
+            margin-bottom: 2rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.8rem;
+            font-size: 1.1rem;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .file-input-container {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-file-input {
+            width: 100%;
+            padding: 1rem 1.5rem;
+            background: rgba(0, 0, 0, 0.3);
+            border: 2px solid rgba(0, 102, 179, 0.5);
+            border-radius: 10px;
+            color: #fff;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .custom-file-input:hover {
+            border-color: var(--secondary);
+            background: rgba(0, 0, 0, 0.4);
+        }
+
+        .detect-button {
+            display: block;
+            width: 100%;
+            padding: 1.2rem;
+            background: linear-gradient(to right, var(--primary), var(--secondary));
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 102, 179, 0.4);
+        }
+
+        .detect-button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 102, 179, 0.6);
+        }
+
+        .detect-button i {
+            margin-right: 10px;
+        }
+
+        /* Results Section */
+        .results-container {
+            margin-top: 3rem;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            display: none;
+        }
+
+        .results-container.active {
+            display: block;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .result-image-container {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .result-image-container h4 {
+            margin-bottom: 1rem;
+            color: var(--secondary);
+            font-size: 1.5rem;
+        }
+
+        .result-image {
+            max-width: 100%;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(0, 102, 179, 0.5);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 1.5rem;
+            border-radius: 10px;
+            text-align: center;
+            border-top: 4px solid var(--primary);
+            transition: all 0.3s ease;
+        }
+        /* Enhanced Upload Form Styling */
+        .file-input-wrapper {
+            position: relative;
+            width: 100%;
+        }
+
+        .custom-file-input {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            cursor: pointer;
+            z-index: 2;
+        }
+
+        .file-input-custom {
+            width: 100%;
+            padding: 3rem 1.5rem;
+            background: rgba(0, 0, 0, 0.2);
+            border: 3px dashed rgba(0, 102, 179, 0.4);
+            border-radius: 15px;
+            text-align: center;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .file-input-custom:hover {
+            border-color: var(--secondary);
+            background: rgba(0, 0, 0, 0.3);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+        }
+
+        .file-input-icon {
+            font-size: 3.5rem;
+            color: var(--primary);
+            margin-bottom: 1rem;
+            animation: floatIcon 3s ease-in-out infinite;
+        }
+
+        .file-input-text {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .file-input-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .file-input-subtitle {
+            font-size: 1rem;
+            color: #aaa;
+        }
+
+        .file-input-types {
+            font-size: 0.9rem;
+            color: #777;
+            margin-top: 0.5rem;
+        }
+
+        .file-preview {
+            margin-top: 1.5rem;
+            display: none;
+        }
+
+        .file-preview.active {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .preview-image {
+            max-width: 200px;
+            max-height: 150px;
+            border-radius: 10px;
+            border: 2px solid var(--primary);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        /* Enhanced Detect Button */
+        .detect-button {
+            display: block;
+            width: 100%;
+            padding: 1.5rem;
+            background: linear-gradient(135deg, var(--primary) 0%, #004c8c 100%);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 8px 25px rgba(0, 102, 179, 0.4);
+            letter-spacing: 0.5px;
+        }
+
+        .detect-button:hover {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 102, 179, 0.6);
+            letter-spacing: 1px;
+        }
+
+        .detect-button:active {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 102, 179, 0.4);
+        }
+
+        .detect-button i {
+            margin-right: 12px;
+            transition: all 0.3s ease;
+        }
+
+        .detect-button:hover i {
+            transform: rotate(20deg) scale(1.2);
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.8);
+        }
+
+        .button-shine {
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(
+                90deg,
+                transparent,
+                rgba(255, 255, 255, 0.2),
+                transparent
+            );
+            transition: 0.5s;
+        }
+
+        .detect-button:hover .button-shine {
+            left: 100%;
+        }
+
+        /* Loading Animation for Button */
+        .detect-button.loading {
+            pointer-events: none;
+            opacity: 0.8;
+        }
+
+        .detect-button.loading::after {
+            content: '';
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            top: 50%;
+            right: 20px;
+            transform: translateY(-50%);
+            border: 3px solid transparent;
+            border-top-color: white;
+            border-radius: 50%;
+            animation: buttonLoading 1s linear infinite;
+        }
+
+        @keyframes floatIcon {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes buttonLoading {
+            to { transform: translateY(-50%) rotate(360deg); }
+        }
+
+        @keyframes detectPulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(46, 204, 113, 0.4); }
+            50% { box-shadow: 0 0 0 10px rgba(46, 204, 113, 0); }
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .stat-card.with-helmet {
+            border-color: var(--success);
+        }
+
+        .stat-card.without-helmet {
+            border-color: var(--danger);
+        }
+
+        .stat-card h5 {
+            font-size: 1rem;
+            color: #aaa;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-card .count {
+            font-size: 2.5rem;
+            font-weight: 800;
+            color: #fff;
+        }
+
+        .stat-card .count.with-helmet {
+            color: var(--success);
+        }
+
+        .stat-card .count.without-helmet {
+            color: var(--danger);
+        }
+
+        /* Features Section */
+        .features {
+            padding: 6rem 2rem;
+            background: rgba(10, 21, 37, 0.9);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Footer */
+        footer {
+            background-color: rgba(10, 15, 25, 0.95);
+            color: white;
+            padding: 4rem 2rem 2rem;
+            text-align: center;
+            border-top: 1px solid rgba(0, 102, 179, 0.3);
+            position: relative;
+            z-index: 2;
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .hero h2 {
+                font-size: 2.5rem;
+            }
+            
+            .hero p {
+                font-size: 1.2rem;
+            }
+            
+            .camera-grid {
+                grid-template-columns: 1fr;
+                padding: 0 1rem;
+            }
+            
+            .cctv-camera {
+                transform: scale(0.7);
+            }
+            
+            .upload-section {
+                padding: 2rem;
+                margin: 2rem auto;
+            }
+            
+            .upload-form {
+                padding: 1.5rem;
+            }
+            
+            .logo h1 {
+                font-size: 1.5rem;
+            }
+            
+            .logo-icon i {
+                font-size: 1.5rem;
+            }
+        }
+        /* Sustainable Development Goals Section Styles */
+.sdg-goals {
+    padding: 6rem 2rem;
+    background: linear-gradient(135deg, rgba(10, 20, 35, 0.95) 0%, rgba(15, 30, 45, 0.95) 100%);
+    position: relative;
+    overflow: hidden;
+}
+
+.sdg-goals::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: 
+        radial-gradient(circle at 20% 80%, rgba(0, 179, 89, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 80% 20%, rgba(0, 102, 179, 0.1) 0%, transparent 50%),
+        radial-gradient(circle at 40% 40%, rgba(255, 184, 28, 0.08) 0%, transparent 50%);
+    pointer-events: none;
+}
+
+.sdg-goals .section-title {
+    text-align: center;
+    margin-bottom: 4rem;
+    position: relative;
+    z-index: 1;
+}
+
+.sdg-goals .section-title h3 {
+    font-size: 2.8rem;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 1rem;
+    background: linear-gradient(90deg, #00B359, #0066B3, #FFB81C);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+.sdg-goals .section-title p {
+    font-size: 1.2rem;
+    color: #aaa;
+    max-width: 700px;
+    margin: 0 auto;
+    line-height: 1.6;
+}
+
+/* Goals Grid */
+.goals-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 2.5rem;
+    max-width: 1200px;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+}
+
+/* Goal Cards */
+.goal-card {
+    background: rgba(26, 44, 66, 0.8);
+    border-radius: 20px;
+    padding: 2.5rem;
+    text-align: center;
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+    overflow: hidden;
+    border: 1px solid transparent;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+}
+
+.goal-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, transparent, currentColor, transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+
+.goal-card:hover::before {
+    opacity: 1;
+}
+
+.goal-card:nth-child(1) {
+    border-color: rgba(0, 179, 89, 0.3);
+}
+
+.goal-card:nth-child(1):hover {
+    border-color: #00B359;
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 179, 89, 0.2);
+}
+
+.goal-card:nth-child(1)::before {
+    color: #00B359;
+}
+
+.goal-card:nth-child(2) {
+    border-color: rgba(0, 102, 179, 0.3);
+}
+
+.goal-card:nth-child(2):hover {
+    border-color: #0066B3;
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(0, 102, 179, 0.2);
+}
+
+.goal-card:nth-child(2)::before {
+    color: #0066B3;
+}
+
+.goal-card:nth-child(3) {
+    border-color: rgba(255, 184, 28, 0.3);
+}
+
+.goal-card:nth-child(3):hover {
+    border-color: #FFB81C;
+    transform: translateY(-10px);
+    box-shadow: 0 20px 40px rgba(255, 184, 28, 0.2);
+}
+
+.goal-card:nth-child(3)::before {
+    color: #FFB81C;
+}
+
+/* Goal Icons */
+.goal-card i {
+    font-size: 3.5rem;
+    margin-bottom: 1.5rem;
+    display: block;
+    transition: all 0.3s ease;
+}
+
+.goal-card:nth-child(1) i {
+    color: #00B359;
+}
+
+.goal-card:nth-child(2) i {
+    color: #0066B3;
+}
+
+.goal-card:nth-child(3) i {
+    color: #FFB81C;
+}
+
+.goal-card:hover i {
+    transform: scale(1.1);
+    filter: drop-shadow(0 0 10px currentColor);
+}
+
+/* Goal Titles */
+.goal-card h3 {
+    font-size: 1.8rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: #fff;
+    transition: color 0.3s ease;
+}
+
+.goal-card:hover h3 {
+    background: linear-gradient(90deg, currentColor, #fff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+}
+
+/* Goal Descriptions */
+.goal-card p {
+    color: #aaa;
+    line-height: 1.7;
+    font-size: 1.05rem;
+    transition: color 0.3s ease;
+}
+
+.goal-card:hover p {
+    color: #ddd;
+}
+
+/* SDG Badges - Optional Addition */
+.sdg-badge {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 0.8rem;
+    padding: 0.3rem 0.8rem;
+    border-radius: 20px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+.goal-card:nth-child(1) .sdg-badge {
+    background: rgba(0, 179, 89, 0.2);
+    color: #00B359;
+}
+
+.goal-card:nth-child(2) .sdg-badge {
+    background: rgba(0, 102, 179, 0.2);
+    color: #0066B3;
+}
+
+.goal-card:nth-child(3) .sdg-badge {
+    background: rgba(255, 184, 28, 0.2);
+    color: #FFB81C;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .sdg-goals {
+        padding: 4rem 1.5rem;
+    }
+    
+    .sdg-goals .section-title h3 {
+        font-size: 2.2rem;
+    }
+    
+    .sdg-goals .section-title p {
+        font-size: 1.1rem;
+        padding: 0 1rem;
+    }
+    
+    .goals-grid {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+        padding: 0 1rem;
+    }
+    
+    .goal-card {
+        padding: 2rem;
+    }
+}
+
+@media (max-width: 480px) {
+    .sdg-goals {
+        padding: 3rem 1rem;
+    }
+    
+    .sdg-goals .section-title h3 {
+        font-size: 1.8rem;
+    }
+    
+    .goal-card {
+        padding: 1.5rem;
+    }
+    
+    .goal-card h3 {
+        font-size: 1.6rem;
+    }
+    
+    .goal-card p {
+        font-size: 1rem;
+    }
+}
+
+/* Animation for Cards */
+@keyframes fadeInUp {
+    from {
+        opacity: 0;
+        transform: translateY(30px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.goal-card {
+    animation: fadeInUp 0.6s ease forwards;
+}
+
+.goal-card:nth-child(1) {
+    animation-delay: 0.1s;
+}
+
+.goal-card:nth-child(2) {
+    animation-delay: 0.2s;
+}
+
+.goal-card:nth-child(3) {
+    animation-delay: 0.3s;
+}
+/* ============================= */
+/* RESPONSIVE NAVBAR */
+/* ============================= */
+
+.menu-toggle {
+    display: none;
+    font-size: 1.8rem;
+    cursor: pointer;
+    color: var(--secondary);
+}
+
+/* Tablet */
+@media (max-width: 992px) {
+    .hero h2 {
+        font-size: 3rem;
+    }
+
+    .hero p {
+        font-size: 1.2rem;
+        padding: 0 1rem;
+    }
+}
+
+/* Mobile */
+@media (max-width: 768px) {
+
+    header {
+        padding: 1rem;
+    }
+
+    .menu-toggle {
+        display: block;
+    }
+
+    nav {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        width: 100%;
+        background: rgba(10, 20, 35, 0.98);
+        max-height: 0;
+        overflow: hidden;
+        transition: all 0.4s ease;
+    }
+
+    nav.active {
+        max-height: 300px;
+        padding: 1rem 0;
+    }
+
+    .nav-links {
+        flex-direction: column;
+        align-items: center;
+        gap: 1.5rem;
+    }
+
+    nav ul {
+        flex-direction: column;
+    }
+
+    .hero {
+        padding: 6rem 1rem 4rem;
+    }
+
+    .hero h2 {
+        font-size: 2.2rem;
+        line-height: 1.3;
+    }
+
+    .hero p {
+        font-size: 1.1rem;
+    }
+
+    .camera-grid {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+    }
+
+    .upload-section {
+        margin: 2rem 1rem;
+        padding: 2rem 1.5rem;
+    }
+
+    .upload-form {
+        padding: 1.5rem;
+    }
+
+    .file-input-custom {
+        padding: 2rem 1rem;
+    }
+
+    .detect-button {
+        font-size: 1.1rem;
+        padding: 1.2rem;
+    }
+
+    .stat-card .count {
+        font-size: 2rem;
+    }
+
+    .sdg-goals {
+        padding: 3rem 1rem;
+    }
+
+    .goals-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Extra Small Devices */
+@media (max-width: 480px) {
+
+    .hero h2 {
+        font-size: 1.8rem;
+    }
+
+    .hero p {
+        font-size: 1rem;
+    }
+
+    .logo h1 {
+        font-size: 1.2rem;
+    }
+
+    .camera-header h4 {
+        font-size: 0.9rem;
+    }
+
+    .stat-value {
+        font-size: 1.5rem;
+    }
+
+    .section-title h3 {
+        font-size: 1.8rem;
+    }
+}
+
+    </style>
+</head>
+<body>
+    <!-- Animated Traffic & CCTV Background -->
+    <div class="traffic-container">
+        <div class="city-background"></div>
+        <div class="road-network">
+           
+            
+            <!-- Moving Vehicles -->
+            <div class="moving-vehicle bike vehicle-1"></div>
+            <div class="moving-vehicle car vehicle-2"></div>
+            <div class="moving-vehicle truck vehicle-3"></div>
+            <div class="moving-vehicle car vehicle-4"></div>
+            <div class="moving-vehicle bike vehicle-5"></div>
+            
+            <!-- Street Lights -->
+            <div class="street-light light-1">
+                <div class="light-bulb"></div>
+            </div>
+            <div class="street-light light-2">
+                <div class="light-bulb"></div>
+            </div>
+            <div class="street-light light-3">
+                <div class="light-bulb"></div>
+            </div>
+            <div class="street-light light-4">
+                <div class="light-bulb"></div>
+            </div>
+            <div class="street-light light-5">
+                <div class="light-bulb"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CCTV Camera System -->
+    <div class="cctv-system">
+        <div class="cctv-camera camera-1">
+            <div class="camera-body">
+                <div class="camera-lens"></div>
+                <div class="camera-light"></div>
+            </div>
+            <div class="camera-stand"></div>
+            <div class="camera-beam"></div>
+        </div>
+        
+        <div class="cctv-camera camera-2">
+            <div class="camera-body">
+                <div class="camera-lens"></div>
+                <div class="camera-light"></div>
+            </div>
+            <div class="camera-stand"></div>
+            <div class="camera-beam"></div>
+        </div>
+        
+        <div class="cctv-camera camera-3">
+            <div class="camera-body">
+                <div class="camera-lens"></div>
+                <div class="camera-light"></div>
+            </div>
+            <div class="camera-stand"></div>
+            <div class="camera-beam"></div>
+        </div>
+        
+        <div class="cctv-camera camera-4">
+            <div class="camera-body">
+                <div class="camera-lens"></div>
+                <div class="camera-light"></div>
+            </div>
+            <div class="camera-stand"></div>
+            <div class="camera-beam"></div>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header>
+    <div class="logo">
+        <div class="logo-icon">
+            <i class="fa-solid fa-traffic-light"></i>
+        </div>
+        <h1>Safe <span class="highlight">Cities</span></h1>
+    </div>
+
+    <nav id="navbar">
+        <ul class="nav-links">
+            <li><a href="#home">Home</a></li>
+            <li><a href="#cameras">Live Cameras</a></li>
+            <li><a href="#detection">AI Detection</a></li>
+            <li><a href="#features">Features</a></li>
+        </ul>
+    </nav>
+
+    <!-- Mobile Toggle Button -->
+    <div class="menu-toggle" id="menu-toggle">
+        <i class="fas fa-bars"></i>
+    </div>
+</header>
+
+
+    <!-- Hero Section -->
+    <section class="hero" id="home">
+        <h2>A Hybrid Learning Technique for Improving<span class="highlight">  Road Safety in Cities</span></h2>
+        <p>To achieve higher detection accuracy on Helmet dataset, we developed a Hybrid model by integrating a KAN at the final feature refinement stage of YOLOv8.</p>
+        
+        <div style="margin-top: 3rem; display: flex; align-items: center; gap: 2rem; flex-wrap: wrap; justify-content: center;">
+            <div class="stat-card" style="background: rgba(0, 102, 179, 0.2); padding: 1.5rem; border-radius: 10px;">
+                <div class="stat-value">4,000+</div>
+                <div class="stat-label">Helmet Images Dataset</div>
+            </div>
+            <div class="stat-card" style="background: rgba(46, 204, 113, 0.2); padding: 1.5rem; border-radius: 10px;">
+                <div class="stat-value">Yolov8s_Baseline</div>
+                <div class="stat-label"><b>mAP50:</b> 92.3%</div>
+            </div>
+            <div class="stat-card" style="background: rgba(249, 160, 27, 0.2); padding: 1.5rem; border-radius: 10px;">
+                <div class="stat-value">Hybrid_Model</div>
+                <div class="stat-label"><b>mAP50:</b> 94.2%</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Live Camera Grid -->
+    <section id="cameras" style="padding: 2rem; position: relative; z-index: 2;">
+        <div class="section-title">
+            <h3>Live CCTV Feeds</h3>
+            <p>Demostrating Real-time monitoring from Punjab Safe Cities surveillance network</p>
+        </div>
+        
+        <div class="camera-grid">
+            <!-- Camera 1: Mall Road -->
+            <div class="camera-card">
+                <div class="camera-header">
+                    <h4><i class="fas fa-camera"></i> Mall Road CCTV #042</h4>
+                    <span class="live-badge">LIVE</span>
+                </div>
+                <div class="camera-feed" style="position: relative; overflow: hidden; height: 200px;">
+                    <img src="https://t3.ftcdn.net/jpg/07/03/68/66/360_F_703686632_Y10ANYLXFINtKG33qSBq9m0mK1ZtRLjw.jpg" 
+                         alt="Mall Road Traffic" 
+                         style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;">
+                    <div class="feed-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+                        background: repeating-linear-gradient(0deg, rgba(0, 102, 179, 0.05) 0px, rgba(0, 102, 179, 0.05) 1px, transparent 1px, transparent 3px);"></div>
+                    <div class="scan-line" style="position: absolute; width: 100%; height: 2px; background: linear-gradient(to right, transparent, var(--secondary), transparent); animation: scan 3s linear infinite;"></div>
+                    
+                    <!-- Detection boxes overlay -->
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite;">
+                        <div style="position: absolute; top: 30%; left: 20%; width: 60px; height: 40px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--danger); border-radius: 3px; animation: detectPulse 2s infinite 0.5s;">
+                        <div style="position: absolute; top: 50%; left: 60%; width: 50px; height: 45px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite 1s;">
+                        <div style="position: absolute; top: 70%; left: 40%; width: 55px; height: 50px;"></div>
+                    </div>
+                    
+                    <!-- Helmet icons overlay -->
+                    <div style="position: absolute; top: 28%; left: 18%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 48%; left: 58%;">
+                        <i class="fas fa-user-slash" style="color: var(--danger); text-shadow: 0 0 10px var(--danger); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 68%; left: 38%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                </div>
+                <div class="camera-stats">
+                    <div class="stat">
+                        <div class="stat-value">85%</div>
+                        <div class="stat-label">Helmet Compliance</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">42</div>
+                        <div class="stat-label">Violations Today</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Camera 2: Liberty Market -->
+            <div class="camera-card">
+                <div class="camera-header">
+                    <h4><i class="fas fa-camera"></i> Highway CCTV #118</h4>
+                    <span class="live-badge">LIVE</span>
+                </div>
+                <div class="camera-feed" style="position: relative; overflow: hidden; height: 200px;">
+                    <img src="https://img.philkotse.com/2017/08/29/20170829133912-ea03.jpg" 
+                         alt="Liberty Market Traffic" 
+                         style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0;">
+                    <div class="feed-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+                        background: repeating-linear-gradient(0deg, rgba(0, 102, 179, 0.05) 0px, rgba(0, 102, 179, 0.05) 1px, transparent 1px, transparent 3px);"></div>
+                    <div class="scan-line" style="position: absolute; width: 100%; height: 2px; background: linear-gradient(to right, transparent, var(--secondary), transparent); animation: scan 3s linear infinite 1s;"></div>
+                    
+                    <!-- Detection boxes overlay -->
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite;">
+                        <div style="position: absolute; top: 40%; left: 30%; width: 60px; height: 40px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite 0.5s;">
+                        <div style="position: absolute; top: 60%; left: 70%; width: 50px; height: 45px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--danger); border-radius: 3px; animation: detectPulse 2s infinite 1s;">
+                        <div style="position: absolute; top: 20%; left: 50%; width: 55px; height: 50px;"></div>
+                    </div>
+                    
+                    <!-- Helmet icons overlay -->
+                    <div style="position: absolute; top: 38%; left: 28%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 58%; left: 68%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 18%; left: 48%;">
+                        <i class="fas fa-user-slash" style="color: var(--danger); text-shadow: 0 0 10px var(--danger); font-size: 1.2rem;"></i>
+                    </div>
+                </div>
+                <div class="camera-stats">
+                    <div class="stat">
+                        <div class="stat-value">78%</div>
+                        <div class="stat-label">Helmet Compliance</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">67</div>
+                        <div class="stat-label">Violations Today</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Camera 3: Faisalabad Chowk -->
+            <div class="camera-card">
+                <div class="camera-header">
+                    <h4><i class="fas fa-camera"></i> Model Town CCTV #205</h4>
+                    <span class="live-badge">LIVE</span>
+                </div>
+                <div class="camera-feed" style="position: relative; overflow: hidden; height: 200px;">
+                    <img src="https://img.freepik.com/premium-photo/heavy-morning-traffic-highway_1048944-11538861.jpg?semt=ais_hybrid&w=740" 
+                         alt="Faisalabad Traffic" 
+                         style="width: 100%; height: 100%; object-fit: cover; position: absolute; top: 0; left: 0; transform: scale(1.1);">
+                    <div class="feed-overlay" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; 
+                        background: repeating-linear-gradient(0deg, rgba(0, 102, 179, 0.05) 0px, rgba(0, 102, 179, 0.05) 1px, transparent 1px, transparent 3px);"></div>
+                    <div class="scan-line" style="position: absolute; width: 100%; height: 2px; background: linear-gradient(to right, transparent, var(--secondary), transparent); animation: scan 3s linear infinite 0.5s;"></div>
+                    
+                    <!-- Detection boxes overlay -->
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--danger); border-radius: 3px; animation: detectPulse 2s infinite;">
+                        <div style="position: absolute; top: 30%; left: 40%; width: 60px; height: 40px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite 0.5s;">
+                        <div style="position: absolute; top: 60%; left: 60%; width: 50px; height: 45px;"></div>
+                    </div>
+                    <div class="detection-box" style="position: absolute; border: 2px solid var(--success); border-radius: 3px; animation: detectPulse 2s infinite 1s;">
+                        <div style="position: absolute; top: 80%; left: 20%; width: 55px; height: 50px;"></div>
+                    </div>
+                    
+                    <!-- Helmet icons overlay -->
+                    <div style="position: absolute; top: 28%; left: 38%;">
+                        <i class="fas fa-user-slash" style="color: var(--danger); text-shadow: 0 0 10px var(--danger); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 58%; left: 58%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                    <div style="position: absolute; top: 78%; left: 18%;">
+                        <i class="fas fa-helmet-safety" style="color: var(--success); text-shadow: 0 0 10px var(--success); font-size: 1.2rem;"></i>
+                    </div>
+                </div>
+                <div class="camera-stats">
+                    <div class="stat">
+                        <div class="stat-value">92%</div>
+                        <div class="stat-label">Helmet Compliance</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value">18</div>
+                        <div class="stat-label">Violations Today</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ================== AI DETECTION ================== -->
+    <section id="detection" class="upload-section">
+        <div class="section-title">
+            <h3>AI Helmet Detection</h3>
+            <p>Upload a traffic image and detect helmet violations using Hybrid Model</p>
+        </div>
+
+        <form method="POST" enctype="multipart/form-data" class="upload-form" id="detectionForm">
+            {% csrf_token %}
+
+            <div class="form-group">
+                <label>Select Traffic Image</label>
+                <div class="file-input-wrapper">
+                    <input type="file" name="image" id="imageInput" class="custom-file-input" required>
+                    <div class="file-input-custom">
+                        <div class="file-input-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="file-input-text">
+                            <span class="file-input-title">Click to upload traffic image</span>
+                            <span class="file-input-subtitle">or drag and drop</span>
+                            <span class="file-input-types">JPG, PNG, WEBP</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="file-preview" id="filePreview"></div>
+            </div>
+
+            <button type="submit" class="detect-button" id="detectButton">
+                <i class="fas fa-brain"></i>
+                <span class="button-text">Detect Helmet</span>
+                <div class="button-shine"></div>
+            </button>
+        </form>
+
+        {% if output_image %}
+        <div class="results-container active">
+            <div class="result-image-container">
+                <h4>Helmet Detection Result</h4>
+                <img src="{{ output_image }}" class="result-image">
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Features Section -->
+    <section class="features" id="features">
+        <div class="section-title">
+            <h3>Features Of Our Hybrid Model</h3>
+            <p>Our innovative hybrid YOLOv8s–KAN model enhances AI capabilities for next-generation safe cities</p>
+        </div>
+        
+        <div class="features-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem; max-width: 1200px; margin: 0 auto;">
+            <div class="feature-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(0, 102, 179, 0.2);">
+                <i class="fa-solid fa-bullseye" style="font-size: 3.5rem; color: var(--primary); margin-bottom: 1.5rem;"></i>
+                <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;">Precision Detection</h3>
+                <p style="color: #aaa; line-height: 1.7;">Enhanced accuracy with 94.21% mAP50, outperforming baseline YOLOv8s by 2.07% for critical object identification in urban surveillance.</p>
+            </div>
+            
+            <div class="feature-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(0, 102, 179, 0.2);">
+                <i class="fa-solid fa-chart-line" style="font-size: 3.5rem; color: var(--primary); margin-bottom: 1.5rem;"></i>
+                <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;"> Multi-Scale Superiority</h3>
+                <p style="color: #aaa; line-height: 1.7;">Improved mAP50-95: 0.6069 demonstrates robust performance across diverse object sizes and distances in complex environments.</p>
+            </div>
+            
+            <div class="feature-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(0, 102, 179, 0.2);">
+                <i class="fa-solid fa-bolt" style="font-size: 3.5rem; color: var(--primary); margin-bottom: 1.5rem;"></i>
+                <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;">Optimized Performance</h3>
+                <p style="color: #aaa; line-height: 1.7;">Hybrid architecture balancing high accuracy with computational efficiency, enabling city-wide deployment and scalable operations.</p>
+            </div>
+        </div>
+    </section>
+<!-- Alternative SDG Goals -->
+<section class="sdg-goals" id="sdg">
+    <div class="section-title">
+        <h3>Sustainable Development Goals Impact</h3>
+        <p>Our technology drives progress across multiple UN Sustainable Development Goals</p>
+    </div>
+    
+    <div class="goals-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2.5rem; max-width: 1200px; margin: 0 auto;">
+        <div class="goal-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(0, 179, 89, 0.3);">
+            <i class="fa-solid fa-traffic-light" style="font-size: 3.5rem; color: #00B359; margin-bottom: 1.5rem;"></i>
+            <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;">Sustainable Infrastructure</h3>
+            <p style="color: #aaa; line-height: 1.7;">Optimizing traffic flow reduces congestion and emissions, supporting SDG 9: Sustainable infrastructure and industrial innovation.</p>
+        </div>
+        
+        <div class="goal-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(234, 67, 53, 0.3);">
+            <i class="fa-solid fa-heart-pulse" style="font-size: 3.5rem; color: #EA4335; margin-bottom: 1.5rem;"></i>
+            <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;">Health & Well-being</h3>
+            <p style="color: #aaa; line-height: 1.7;">Safer cities promote public health and reduce accident-related injuries, contributing to SDG 3: Good Health and Well-being.</p>
+        </div>
+        
+        <div class="goal-card" style="background: rgba(26, 44, 66, 0.8); border-radius: 15px; padding: 2.5rem; text-align: center; border: 1px solid rgba(102, 153, 255, 0.3);">
+            <i class="fa-solid fa-leaf" style="font-size: 3.5rem; color: #6699FF; margin-bottom: 1.5rem;"></i>
+            <h3 style="font-size: 1.8rem; margin-bottom: 1rem; color: #fff;">Climate Action</h3>
+            <p style="color: #aaa; line-height: 1.7;">Efficient AI reduces computational energy consumption, supporting SDG 13: Climate Action through sustainable technology.</p>
+        </div>
+    </div>
+</section>
+    <!-- Footer -->
+    <footer id="about">
+        <div class="footer-content" style="display: flex; flex-wrap: wrap; justify-content: space-between; max-width: 1200px; margin: 0 auto 3rem; gap: 3rem;">
+           <div class="footer-links">
+                <h4 style="margin-bottom: 1.5rem; color: var(--secondary); font-size: 1.3rem;">Group Memebers</h4>
+                <ul style="list-style: none;">
+                    <li style="margin-bottom: 0.8rem;"><a  style="color: #ccc; text-decoration: none;">Muhammad Awais</a></li>
+                    <li style="margin-bottom: 1rem;"><a style="color: #ccc; text-decoration: none;">Muhammad Ahmed</a></li>
+                    <li style="margin-bottom: 0.8rem;"><h4  style="color: var(--secondary); font-size: 1.3rem;">Supervisor</h4></li>
+                    <li style="margin-bottom: 0.8rem;"><a  style="color: #ccc; text-decoration: none;">Engr. Zahid Muneer</a></li>
+                </ul>
+            </div>
+            <div class="footer-links">
+                <h4 style="margin-bottom: 1.5rem; color: var(--secondary); font-size: 1.3rem;">Emails</h4>
+                <ul style="list-style: none;">
+                    <li style="margin-bottom: 0.8rem;"><a  style="color: #ccc; text-decoration: none;">m.awais.softwareeng@gmail.com</a></li>
+                    <li style="margin-bottom: 0.8rem;"><a  style="color: #ccc; text-decoration: none;">muhanmadahmed02@gmail.com</a></li>
+                </ul>
+            </div>
+            <div class="footer-contact">
+                <h4 style="margin-bottom: 1.5rem; color: var(--secondary); font-size: 1.3rem;">Contact</h4>
+                <p style="margin-bottom: 0.8rem; color: #ccc; display: flex; align-items: center; gap: 0.8rem;"><i class="fas fa-phone"></i>+92 318 0064727</p>
+                <p style="margin-bottom: 0.8rem; color: #ccc; display: flex; align-items: center; gap: 0.8rem;"><i class="fas fa-phone"></i>+92 306 5184614</p>
+                </div>
+        </div>
+        <div class="copyright" style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 2rem; color: #777;">
+            <p>&copy; 2026. Hybrid AI-powered traffic safety technology demonstration.</p>
+        </div>
+    </footer>
+
+    <!-- ================== FIXED JAVASCRIPT ================== -->
+    <script>
+    /* ===============================
+       IMAGE PREVIEW
+    ================================ */
+    const imageInput = document.getElementById('imageInput');
+    const filePreview = document.getElementById('filePreview');
+
+    if (imageInput) {
+        imageInput.addEventListener('change', () => {
+            filePreview.innerHTML = '';
+            filePreview.classList.remove('active');
+
+            if (!imageInput.files || !imageInput.files[0]) return;
+
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = document.createElement('img');
+                img.src = e.target.result;
+                img.className = 'preview-image';
+                filePreview.appendChild(img);
+                filePreview.classList.add('active');
+            };
+            reader.readAsDataURL(imageInput.files[0]);
+        });
+    }
+
+    /* ===============================
+       BUTTON LOADING STATE
+    ================================ */
+    const form = document.getElementById('detectionForm');
+    const detectButton = document.getElementById('detectButton');
+
+    if (form && detectButton) {
+        const buttonText = detectButton.querySelector('.button-text');
+
+        form.addEventListener('submit', () => {
+            detectButton.classList.add('loading');
+            if (buttonText) buttonText.textContent = 'Detecting...';
+        });
+    }
+
+    /* ===============================
+       SMOOTH SCROLL
+    ================================ */
+    document.querySelectorAll('nav a').forEach(anchor => {
+        anchor.addEventListener('click', e => {
+            e.preventDefault();
+            const target = document.querySelector(anchor.getAttribute('href'));
+            if (target) {
+                window.scrollTo({
+                    top: target.offsetTop - 80,
+                    behavior: 'smooth'
+                });
+            }
+        });
+    });
+
+    /* ===============================
+       AUTO SCROLL TO RESULT
+    ================================ */
+    window.addEventListener('load', () => {
+        const resultSection = document.querySelector('.result-image-container');
+        if (resultSection) {
+            setTimeout(() => {
+                resultSection.scrollIntoView({
+                    behavior: 'smooth',
+                    block: 'center'
+                });
+            }, 500);
+        }
+    });
+    </script>
+</body>
+</html>
