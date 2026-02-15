@@ -1,0 +1,6 @@
+django
+gunicorn
+ultralytics
+opencv-python-headless
+pillow
+whitenoise
